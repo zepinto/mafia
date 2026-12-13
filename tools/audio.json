@@ -1,5 +1,11 @@
 {
   "sfx": {
+    "tap": {"prompt":"A single soft, round user-interface button click: one short bubbly wooden tap. Dry, close, no reverb, no tail.","seconds":0.5,"gain":-6},
+    "pop": {"prompt":"A single cute bubbly cartoon pop, bright and round, like a soap bubble popping into place. Dry, close.","seconds":0.5,"gain":-3},
+    "remove": {"prompt":"A short descending cartoon bloop, a little bubble deflating downwards. Dry, close, soft.","seconds":0.6,"gain":-5},
+    "error": {"prompt":"A soft, friendly 'nope' interface sound: two quick muted low marimba notes going down. Dry, close.","seconds":0.6,"gain":-4},
+    "select": {"prompt":"A single bright marimba note, one soft mallet hit, friendly user-interface selection sound. Dry, close, short.","seconds":0.5,"gain":-3},
+    "slide": {"prompt":"A single playing card sliding quickly across a felt card table: one short soft paper swish. Dry, close.","seconds":0.6,"gain":-3},
     "flip": {"prompt": "A single playing card flipped over onto a felt card table: one crisp paper snap followed by a soft bright chime. Clean, close, no reverb.", "seconds": 1.0},
     "warn": {"prompt": "A short harsh game-show buzzer, two low electric buzzes, wrong answer. Dry, close.", "seconds": 0.8},
     "blip": {"prompt": "One soft muted wooden click, like a single typewriter key pressed gently. Very short, dry.", "seconds": 0.5, "gain": -4},

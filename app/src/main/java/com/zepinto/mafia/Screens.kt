@@ -1,9 +1,11 @@
 package com.zepinto.mafia
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,9 +13,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,7 +46,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -97,7 +103,17 @@ fun MafiaApp(vm: GameViewModel = viewModel()) {
     // declared last so it wins: Back closes the rules page first
     BackHandler(enabled = showRules) { showRules = false }
 
-    CompositionLocalProvider(LocalStrings provides t) {
+    // the big light behind the screen: blood red at night, dawn by day, the winners' colour at the end
+    val accent = when (state.stage) {
+        Stage.MORNING, Stage.DAY, Stage.VOTE, Stage.VOTE_RESULT -> Palette.Dawn
+        Stage.GAME_OVER -> if (state.game?.winner == Side.TOWN) Palette.Mint else Palette.Blood
+        else -> Palette.Blood
+    }
+    val tilt = rememberTilt()
+
+    CompositionLocalProvider(LocalStrings provides t, LocalTilt provides tilt, LocalSfx provides vm::play) {
+        Backdrop(Modifier.fillMaxSize(), accent)
+        key(if (showRules) -1 else state.stage.ordinal) { Entering {
         if (showRules) {
             RulesScreen(onBack = { showRules = false })
         } else {
@@ -115,6 +131,8 @@ fun MafiaApp(vm: GameViewModel = viewModel()) {
                 Stage.GAME_OVER -> GameOverScreen(state, onNewGame = vm::newGame, onSetup = vm::backToSetup)
             }
         }
+        } }
+        if (!showRules && state.stage == Stage.GAME_OVER) Confetti(Modifier.fillMaxSize())
 
         if (confirmLeave) {
             AlertDialog(
@@ -130,21 +148,24 @@ fun MafiaApp(vm: GameViewModel = viewModel()) {
 
 // ---------------------------------------------------------------- setup
 
+/** A screen arriving: it fades in and rises a little. */
+@Composable
+internal fun Entering(content: @Composable () -> Unit) {
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { a.animateTo(1f, tween(260)) }
+    Box(
+        Modifier.fillMaxSize().graphicsLayer {
+            alpha = a.value
+            translationY = (1f - a.value) * 22.dp.toPx()
+        }
+    ) { content() }
+}
+
 @Composable
 internal fun HelpButton(onClick: () -> Unit) {
     val t = LocalStrings.current
-    Surface(
-        shape = CircleShape,
-        color = Palette.Moon.copy(alpha = 0.18f),
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .semantics { contentDescription = t.rulesButton }
-            .clickable(onClick = onClick),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text("?", fontSize = 22.sp, fontWeight = FontWeight.Black, color = Palette.Moon)
-        }
+    Press3D(onClick, Modifier.defaultMinSize(46.dp, 50.dp).semantics { contentDescription = t.rulesButton }, color = Palette.Moon, depth = 4.dp, padding = PaddingValues(0.dp)) {
+        Text("?", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
     }
 }
 
@@ -152,18 +173,8 @@ internal fun HelpButton(onClick: () -> Unit) {
 @Composable
 internal fun MusicButton(on: Boolean, onClick: () -> Unit) {
     val t = LocalStrings.current
-    Surface(
-        shape = CircleShape,
-        color = Palette.Moon.copy(alpha = if (on) 0.18f else 0.06f),
-        modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .semantics { contentDescription = t.musicButton }
-            .clickable(onClick = onClick),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(if (on) "🎵" else "🔇", fontSize = 20.sp)
-        }
+    Press3D(onClick, Modifier.defaultMinSize(46.dp, 50.dp).semantics { contentDescription = t.musicButton }, color = if (on) Palette.Lilac else Color(0xFF453C5C), depth = 4.dp, padding = PaddingValues(0.dp)) {
+        Text(if (on) "🎵" else "🔇", fontSize = 19.sp)
     }
 }
 
@@ -187,7 +198,6 @@ private fun SetupScreen(state: UiState, vm: GameViewModel, onRules: () -> Unit) 
     Column(
         Modifier
             .fillMaxSize()
-            .nightBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
@@ -197,7 +207,7 @@ private fun SetupScreen(state: UiState, vm: GameViewModel, onRules: () -> Unit) 
         val keyboard = WindowInsets.isImeVisible
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (!keyboard) {
-                Hat(Modifier.size(72.dp))
+                Don(Modifier.size(84.dp))
                 Spacer(Modifier.width(12.dp))
             }
             Column(Modifier.weight(1f)) {
@@ -373,7 +383,6 @@ private fun RevealScreen(state: UiState, onFlip: () -> Unit, onHide: () -> Unit,
     Column(
         Modifier
             .fillMaxSize()
-            .nightBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -456,12 +465,12 @@ private fun CardBackFace(index: Int) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.linearGradient(listOf(Palette.Night, Palette.Ink)))
+            .background(Brush.linearGradient(listOf(Palette.Dusk, Palette.Night, Palette.Ink)), shape)
             .border(3.dp, Palette.avatar(index), shape),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Hat(Modifier.size(150.dp), color = Color.White.copy(alpha = 0.9f))
+            Don(Modifier.size(190.dp))
             Spacer(Modifier.height(8.dp))
             Text("?", fontSize = 60.sp, fontWeight = FontWeight.Black, color = Palette.avatar(index))
         }
@@ -512,7 +521,6 @@ private fun RulesScreen(onBack: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .nightBackground()
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp),

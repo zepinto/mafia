@@ -118,6 +118,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         Stage.GAME_OVER -> null
     }
 
+    /** A sound effect for the screens (button presses and the like). */
+    fun play(cue: Cue, rate: Float = 1f) = sfx.play(cue, rate)
+
     fun setMusic(on: Boolean) {
         _state.update { it.copy(musicOn = on) }
         music.setEnabled(on)
@@ -127,6 +130,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // ---- setup ----
 
     fun setLanguage(lang: Lang) {
+        sfx.play(Cue.SELECT)
         _state.update { it.copy(lang = lang) }
         prefs.edit().putString(KEY_LANG, lang.code).apply()
     }
@@ -134,13 +138,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun addPlayer(raw: String): Boolean {
         val name = raw.trim().take(MAX_NAME_LENGTH)
         val s = _state.value
-        if (name.isEmpty() || s.players.size >= Rules.MAX_PLAYERS || s.players.any { it.equals(name, ignoreCase = true) }) return false
+        if (name.isEmpty()) return false
+        if (s.players.size >= Rules.MAX_PLAYERS || s.players.any { it.equals(name, ignoreCase = true) }) {
+            sfx.play(Cue.ERROR)
+            return false
+        }
+        // every player pops in a little higher than the one before
+        sfx.play(Cue.POP, 1f + s.players.size * 0.04f)
         _state.update { it.copy(players = it.players + name) }
         savePlayers()
         return true
     }
 
     fun removePlayer(index: Int) {
+        sfx.play(Cue.REMOVE)
         _state.update { it.copy(players = it.players.filterIndexed { i, _ -> i != index }) }
         savePlayers()
     }
@@ -149,28 +160,33 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun changeMafia(delta: Int) {
         val s = _state.value
         val m = (s.mafiaCount + delta).coerceIn(1, Rules.maxMafia(s.n))
+        sfx.play(if (m == s.mafiaCount) Cue.ERROR else Cue.SELECT, 1f + 0.08f * (m - 1))
         val choice = m.takeIf { it != Rules.recommendedMafia(s.n) }
         _state.update { it.copy(mafiaChoice = choice) }
         prefs.edit().putInt(KEY_MAFIA, choice ?: 0).apply()
     }
 
     fun setDetective(on: Boolean) {
+        sfx.play(if (on) Cue.SELECT else Cue.REMOVE)
         _state.update { it.copy(detective = on) }
         prefs.edit().putBoolean(KEY_DETECTIVE, on).apply()
     }
 
     fun setDoctor(on: Boolean) {
+        sfx.play(if (on) Cue.SELECT else Cue.REMOVE)
         _state.update { it.copy(doctor = on) }
         prefs.edit().putBoolean(KEY_DOCTOR, on).apply()
     }
 
     fun setRevealRoles(on: Boolean) {
+        sfx.play(if (on) Cue.SELECT else Cue.REMOVE)
         _state.update { it.copy(revealRoles = on) }
         prefs.edit().putBoolean(KEY_REVEAL, on).apply()
     }
 
     fun setTalk(minutes: Int) {
         if (minutes !in Rules.TALK_OPTIONS) return
+        sfx.play(Cue.SELECT)
         _state.update { it.copy(talkMinutes = minutes) }
         prefs.edit().putInt(KEY_TALK, minutes).apply()
     }
@@ -223,6 +239,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             _state.update { it.copy(game = g) }
             enterNightIntro()
         } else {
+            sfx.play(Cue.SLIDE)
             _state.update { it.copy(position = it.position + 1) }
         }
     }

@@ -35,6 +35,20 @@ narrator: nobody has to sit out to run the game.
 - The game is saved at the start of each night and day; an interrupted game can be resumed from the setup screen.
 - Sound effects and music made with ElevenLabs; the same neutral sound for every night choice, so nothing leaks through audio.
 
+## Look
+
+Version 2.0 gave the game the look of the other pass-the-phone games (Mr White, Mímica, Between, Mutiny, Kraken):
+
+- **The don**, a little ghost in a fedora with a red band, is a real 3D figure drawn by a shader on Android 13 and later
+  (it leans when the phone is tilted) and a flat drawing of the same character on older phones. It is on the title
+  screen, on the back of every role card (the same for every role) and at the end of the game.
+- **The town behind every screen**: a night sky with drifting lights and stars. The big light is blood red at night,
+  the colour of dawn by day, and the winners' colour at the end.
+- **3D buttons** that sink when pressed, glossy player tokens, screens that fade in, and confetti at the end.
+- **Fredoka** as the typeface (SIL Open Font License, see `licenses/`).
+- **Interface sounds**: a tap on buttons, a pop for every player added, and a slide when the phone is passed on. They
+  are the same whatever a player's role is, so they give nothing away.
+
 ## Sound and music
 
 The sound effects and the music were generated with [ElevenLabs](https://elevenlabs.io) from the prompts in

@@ -45,11 +45,10 @@ import kotlinx.coroutines.delay
 
 /** A full-screen column with the night or the day behind it. */
 @Composable
-private fun Page(day: Boolean = false, center: Boolean = false, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+private fun Page(center: Boolean = false, scroll: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .then(if (day) Modifier.dayBackground() else Modifier.nightBackground())
             .statusBarsPadding()
             .navigationBarsPadding()
             .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
@@ -225,7 +224,7 @@ internal fun MorningScreen(state: UiState, onReveal: () -> Unit, onContinue: () 
     val game = state.game ?: return
     val night = game.lastNight ?: return
     var revealed by rememberSaveable(night.night) { mutableStateOf(false) }
-    Page(day = true, center = true) {
+    Page(center = true) {
         Text("🌅", fontSize = 84.sp)
         Text(t.morningTitle(night.night), fontSize = 34.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
@@ -281,7 +280,7 @@ internal fun DayScreen(state: UiState, onVote: () -> Unit, onMinute: () -> Unit,
             delay(250)
         }
     }
-    Page(day = true) {
+    Page {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Chip("☀️ ${t.dayTitle(game.round)}", Palette.Dawn)
             Spacer(Modifier.weight(1f))
@@ -346,7 +345,7 @@ internal fun VoteScreen(state: UiState, onBack: () -> Unit, onEliminate: (Int?) 
     val game = state.game ?: return
     // -1: nothing picked yet, -2: nobody (a tie)
     var picked by rememberSaveable(game.round) { mutableIntStateOf(-1) }
-    Page(day = true) {
+    Page {
         TextButton(onClick = onBack, modifier = Modifier.align(Alignment.Start)) {
             Text("← ${t.back}", color = Palette.Moon, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
@@ -382,7 +381,7 @@ internal fun VoteResultScreen(state: UiState, onContinue: () -> Unit) {
     val t = LocalStrings.current
     val game = state.game ?: return
     val out = state.voted
-    Page(day = true, center = true) {
+    Page(center = true) {
         if (out != null) {
             Avatar(game.players[out], out, size = 110.dp, dead = true)
             Spacer(Modifier.height(16.dp))
@@ -411,7 +410,8 @@ internal fun GameOverScreen(state: UiState, onNewGame: () -> Unit, onSetup: () -
     val game = state.game ?: return
     val town = game.winner == Side.TOWN
     Page {
-        Text(if (town) "🏡" else "🎩", fontSize = 64.sp)
+        Don(Modifier.size(150.dp), mood = 1f)
+        Text(if (town) "🏡" else "🎩", fontSize = 40.sp)
         Surface(shape = Soft, color = if (town) Palette.Mint else Palette.Blood, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (town) t.townWins else t.mafiaWins, fontSize = 30.sp, fontWeight = FontWeight.Black, color = if (town) Palette.Ink else Color.White)

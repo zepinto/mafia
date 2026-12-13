@@ -9,6 +9,15 @@ import android.media.MediaPlayer
 import android.media.SoundPool
 
 enum class Cue(val res: Int) {
+    /** A button press. */
+    TAP(R.raw.sfx_tap),
+    /** A player joined the list. */
+    POP(R.raw.sfx_pop),
+    REMOVE(R.raw.sfx_remove),
+    ERROR(R.raw.sfx_error),
+    SELECT(R.raw.sfx_select),
+    /** The phone is passed on. */
+    SLIDE(R.raw.sfx_slide),
     FLIP(R.raw.sfx_flip),
     WARN(R.raw.sfx_warn),
     /** Every night choice, whatever the role: the same sound, so nothing leaks. */
@@ -30,12 +39,13 @@ private val gameAudio: AudioAttributes = AudioAttributes.Builder()
 
 /** The game's sound effects (made with ElevenLabs, see tools/audio.json), loaded once and played from memory. */
 class Sfx(context: Context) {
-    private val pool = SoundPool.Builder().setMaxStreams(4).setAudioAttributes(gameAudio).build()
+    private val pool = SoundPool.Builder().setMaxStreams(6).setAudioAttributes(gameAudio).build()
     private val ids = Cue.entries.associateWith { pool.load(context, it.res, 1) }
 
-    fun play(cue: Cue) {
+    /** [rate] changes the pitch: 1 is as recorded, 2 an octave up, 0.5 an octave down. */
+    fun play(cue: Cue, rate: Float = 1f) {
         // a sound that fails to load or play must never break the game
-        ids[cue]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) }
+        ids[cue]?.let { pool.play(it, 1f, 1f, 1, 0, rate.coerceIn(0.5f, 2f)) }
     }
 
     fun release() = pool.release()
